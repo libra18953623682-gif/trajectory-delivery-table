@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>轨迹交付表</title>
+<style>
+:root{--line:#dfe5e9;--ink:#203139;--sub:#627480;--green:#087965;--mint:#e5f6ef;--first:194px;--day:105px}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8f9;color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{border:none;background:none;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover{color:var(--green);background:#f0f6f5}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus,textarea:focus,select:focus{outline:2px solid #51ae9c;outline-offset:-1px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header,.flex,.toolbar,.tools,.switch,.datebar,footer,menu,.head,.actions,nav{display:flex;align-items:center;gap:10px}
+header{height:64px;padding:0 2.4vw;background:white;border-bottom:1px solid var(--line)}
+h1,h2,p,menu{margin:0}
+h1{font-size:19px;letter-spacing:.3px;font-weight:650}
+.logo{width:33px;height:33px;border-radius:9px;background:var(--green);color:white;display:grid;place-items:center}
+.logo svg{width:22px;height:22px}
+.space{margin-left:auto}
+.btn,.control,input,textarea,select{background:white;border:1px solid #d9e1e5;border-radius:7px;padding:7px 11px;line-height:20px;min-height:36px}
+.btn{font-size:13px;font-weight:500}
+.primary{background:var(--green);color:white;border-color:var(--green)}
+.primary:hover{background:#066451;color:white}
+main{padding:20px 2.4vw}
+.sheet{border:1px solid #dbe3e7;background:white;border-radius:10px;box-shadow:0 2px 6px #253d4607}
+nav{padding:0 16px;border-bottom:1px solid var(--line);gap:23px;height:49px}
+nav button{height:100%;color:var(--sub);border-bottom:2px solid transparent;padding:2px 2px 0}
+nav button[aria-pressed=true]{color:var(--green);font-weight:600;border-color:var(--green)}
+.toolbar{padding:12px 16px;justify-content:space-between;flex-wrap:wrap}
+.tools{gap:8px;flex-wrap:wrap}
+.datebar{gap:6px}
+.icon{padding:6px;min-width:31px;min-height:32px;border-radius:6px;color:var(--sub)}
+.datebar .btn{min-height:32px;padding:5px 10px}
+#range{font-size:14px;font-weight:600;letter-spacing:.2px}
+.search{position:relative;display:flex;align-items:center}
+.search svg{position:absolute;left:9px;color:var(--sub);pointer-events:none}
+.search input,.tools select{min-height:32px;font-size:13px;padding:5px 7px}
+.search input{width:190px;padding-left:32px}
+.chip{font-size:12px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;gap:4px;line-height:19px;font-weight:500;background:#f0f3f6;color:#60707e}
+.ok{background:#e3f6ed;color:#097052}
+.bad{background:#ffeae7;color:#bd3f31}
+.warn{background:#fff2d8;color:#996009}
+.blue{background:#e7f0ff;color:#305ea9}
+.chip svg{width:13px;height:13px;stroke-width:2.1}
+.empty{text-align:center;padding:24px;color:var(--sub);font-size:13px}
+footer{padding:11px 16px;flex-wrap:wrap;justify-content:space-between}
+footer button,.link{color:var(--green)}
+dialog{border:1px solid var(--line);width:min(486px,95vw);max-height:92dvh;overflow:auto;padding:0;border-radius:14px;box-shadow:0 20px 70px #071a2738;color:var(--ink)}
+dialog::backdrop{background:#142a3b55}
+.head,menu{padding:14px 19px;border-bottom:1px solid var(--line);justify-content:space-between;background:white}
+h2{font-size:17px;overflow-wrap:anywhere}
+menu{border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px 19px}
+.fields label{display:grid;gap:6px;font-size:13px;font-weight:500;align-content:start}
+.fields label>*{width:100%;font-weight:400}
+.full{grid-column:1/-1}
+textarea{resize:vertical;min-height:65px}
+.remove{margin-right:auto;color:#b74435;font-size:13px}
+#msg{color:#b73e33;white-space:pre-wrap;padding:0 19px 12px;overflow-wrap:anywhere}
+#msg:empty{display:none}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);color:white;background:#203c38;padding:9px 15px;border-radius:8px;z-index:10;max-width:94vw;width:max-content}
+[hidden]{display:none!important}
+
+body{height:100dvh;display:flex;flex-direction:column}
+header{flex:none}
+main{flex:1;min-height:0;display:flex;padding-bottom:16px}
+.sheet{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+nav{flex:none}
+.muted,footer,small{font-size:12px;color:var(--sub);font-weight:400}
+.search{flex:1;min-width:135px;max-width:360px}
+.search input{width:100%}
+.toolbar{justify-content:flex-start;gap:8px}
+.toolbar select{font-size:13px;min-height:32px;padding:5px 9px}
+#clear{font-size:12px;color:var(--green);padding:6px}
+.grid{flex:1;overflow:auto;border-block:1px solid var(--line);background:#fff}
+table{width:100%;border-spacing:0;table-layout:fixed;text-align:left;font-size:14px}
+td,th{padding:11px 14px;overflow-wrap:anywhere;border-bottom:1px solid #e8edef;vertical-align:middle}
+thead th{color:#536872;background:#f4f7f9;position:sticky;top:0;z-index:2;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:inset 0 -1px #dae3e7}
+th:first-child,td:first-child{padding-left:20px;width:15%}
+th:nth-child(2){width:18%}
+th:nth-child(3){width:13%}
+th:nth-child(4){width:17%}
+th:last-child{width:70px}
+td:first-child{background:#f9fbfc}
+tr.daybreak td{border-top:2px solid #d9e4e8}
+tr.today td:first-child{background:#edf9f4;color:#086c5b}
+td small{display:block;margin-top:2px;line-height:1.45}
+tbody tr:hover td{background:#f0f9f6}
+tbody tr{cursor:pointer}
+.name{font-weight:600}
+td .qty{font-weight:650;font-size:15px}
+.qty .u{font-size:12px;color:var(--sub);margin-left:4px;font-weight:400}
+.qty.missing{font-size:12px;color:var(--sub);font-weight:400}
+td:nth-child(3),th:nth-child(3){text-align:right;padding-right:24px}
+td .chip{white-space:nowrap}
+td time{white-space:nowrap}
+td .pending{color:#a5661c;font-size:12px}
+.btnEdit{font-size:13px;color:var(--green);padding:6px 0}
+.slim,.phone{display:none}
+.rowmeta{color:var(--sub);font-size:12px}
+.tiny{font-size:11px;color:var(--sub)}
+#modal:has(.entry){width:min(865px,96vw)}
+.entry{padding:14px 18px 8px}
+.entry label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--sub);min-width:0}
+.entry input,.entry select{font-size:14px;color:var(--ink);width:100%;padding:6px 8px}
+.entry input[type=date]{min-width:0;-webkit-appearance:none}
+.entry .topdate{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+.topdate label{min-width:168px}
+.entry .line{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:9px}
+.entry fieldset{min-width:0;margin:14px 0 0;border:1px solid var(--line);padding:12px 14px;border-radius:8px;background:#f9fbfc}
+.entry legend{padding:0 6px;font-size:13px;font-weight:600}
+.entry details{margin-top:10px}
+.entry summary{cursor:pointer;font-size:12px;color:var(--green);width:fit-content}
+.entry .extra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.entry .wide{grid-column:span 2}
+.entry .more{float:right;font-size:12px;color:#a54844}
+.entry .link{padding:10px 0;font-size:13px}
+.entry .hint{font-size:12px;color:var(--sub);margin-top:6px}
+.head,menu{position:sticky;z-index:4;top:0}
+menu{top:auto;bottom:0}
+#msg{color:#b74435;background:#fff5f3;padding:10px 18px;font-size:13px;position:sticky;bottom:65px;z-index:5}
+#msg:empty{display:none}
+#directory{max-height:54dvh;overflow:auto}
+.profile{padding:12px 18px;display:flex;align-items:center;text-align:left;justify-content:space-between;border-bottom:1px solid var(--line);width:100%;white-space:normal;overflow-wrap:anywhere}
+.profile small{display:block}
+@media(max-width:1120px){.batch{display:none}th:first-child,td:first-child{width:16%}th:nth-child(2){width:20%}th:nth-child(3){width:15%}th:nth-child(4){width:18%}th,td{padding:9px 10px}td:nth-child(3),th:nth-child(3){padding-right:15px}}
+@media(max-width:880px){
+main{padding:10px}.toolbar{padding:10px}.btnEdit{font-size:12px}
+td,th{font-size:13px;padding:9px 7px}
+td:first-child,th:first-child{padding-left:12px;width:16%}
+th:last-child{width:46px}
+.chip{padding:2px 6px;font-size:11px}.chip svg{display:none}
+.entry .line{grid-template-columns:repeat(3,minmax(0,1fr))}.entry .line label:first-child{grid-column:span 2}
+}
+@media(max-width:700px){
+header{padding:0 10px;gap:6px;height:54px}h1{font-size:16px}.logo{width:28px;height:28px}.logo svg{width:18px;height:18px}
+main{padding:0}.sheet{border:0;border-radius:0}
+#fileBtn span,nav svg,.status,.editcol{display:none}
+nav{height:41px;gap:18px;padding:0 12px}nav button{font-size:13px}
+.toolbar{gap:5px}.toolbar select{padding:4px;font-size:12px}.search{min-width:105px}
+.search input{font-size:12px}.btn{padding:6px 8px;min-height:32px}
+th,td{font-size:13px;padding:9px 7px}
+th:first-child,td:first-child{padding-left:12px;width:24%}th:nth-child(2){width:28%}th:nth-child(3){width:22%}th:nth-child(4){width:26%}
+td:nth-child(3),th:nth-child(3){padding-right:12px}
+.slim{display:block}.name{white-space:normal;text-align:left;justify-content:flex-start;display:block;max-width:100%;overflow-wrap:anywhere;color:var(--green)}
+td .qty{font-size:14px}td small{font-size:11px}
+footer{padding:8px 10px;font-size:11px}
+.entry .line,.entry .extra{grid-template-columns:repeat(2,minmax(0,1fr))}
+.entry .line label:first-child{grid-column:auto}
+.entry .line label:last-child{grid-column:span 2}
+.entry{padding:10px}.entry fieldset{padding:9px}
+.entry .topdate{gap:5px}.topdate label{min-width:0;flex:1}
+.head,menu{padding:11px 12px}.entry input,.entry select{font-size:13px}
+}
+@media(max-width:490px){
+.logo,.long,.opt{display:none}.phone{display:block;font-size:10px;color:var(--sub);line-height:1.2}
+header{gap:4px;padding:0 7px}header .btn{font-size:12px;padding:5px 6px;gap:3px}h1{font-size:15px}
+.toolbar{padding:7px 6px}.search input{font-size:11px;padding-left:25px}.search svg{left:5px;width:14px}
+#clear{padding:3px}.toolbar select{max-width:27%;font-size:11px}
+td,th{padding:8px 4px;font-size:12px}th:first-child,td:first-child{padding-left:7px;width:22%}
+th:nth-child(2){width:29%}th:nth-child(4){width:25%}th:nth-child(3){width:24%}
+td:nth-child(3),th:nth-child(3){padding-right:7px}td .qty{font-size:13px}.qty .u{margin-left:2px;font-size:11px}
+td .chip{padding:1px 4px;font-size:10px}
+footer{padding:7px;gap:3px}
+nav{gap:11px}
+}
+nav{overflow-x:auto;gap:clamp(14px,2.4vw,34px)}
+nav button{flex:none}
+nav #finance{margin-left:auto}
+#vendors{font-size:13px;color:var(--green);padding:5px 2px}
+.groupRow th{padding:0;width:auto;background:#eaf5f1;color:#125c50;border-bottom:1px solid #d2e7df}
+.groupRow.short th{background:#f0f2fa;color:#4b5784;border-color:#dfe4f1}
+.groupBar{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 16px}
+.groupBar button{font-size:13px;padding:4px;border-radius:5px;color:inherit}
+.groupBar button:hover{background:#ffffffbb}
+.groupBar .fold{font-size:14px;font-weight:650;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
+.fold[aria-expanded=false] svg{transform:rotate(-90deg)}
+.groupBar .meta{color:#56706d;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:32%}
+.groupBar .addOne{border:1px solid #d2dfdc;background:white;font-weight:500;padding:4px 10px;gap:3px}
+.groupBar .addOne svg{height:15px;width:15px}
+.groupBar .editOne{margin-left:auto}
+.groupRow:hover{cursor:default}
+.groupEmpty td{background:#fff;text-align:left;color:var(--sub);font-size:13px;padding:12px 18px;width:auto}
+#directory h3{font-size:13px;padding:8px 18px;margin:0;background:#f0f5f6;color:#44605f}
+#directory .profile{gap:10px}
+.profile .link{flex-shrink:0}
+#helper{font-size:12px}
+@media(max-width:700px){
+nav{justify-content:space-between;gap:4px}
+nav #finance{margin-left:0}
+#vendors{font-size:12px}
+.groupBar{padding:5px 9px;gap:5px}
+.groupBar .meta{display:none}
+.groupBar .addOne{padding:4px 6px}
+.groupBar .fold{font-size:13px}
+.groupBar button{font-size:12px}
+#helper{font-size:11px}
+}
+@media(max-width:420px){.toolbar{gap:4px}.search{min-width:96px}#vendors{font-size:11px}nav button{font-size:12px}}
+tr.channels td{background:#fafdfc;width:auto;padding:9px 18px}
+tr.channels{cursor:default}
+.channels div{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.channels button{white-space:normal;overflow-wrap:anywhere;text-align:left;padding:4px 10px;background:#fff;border:1px solid #cce3dc;color:#185f52;border-radius:6px;font-size:13px}
+.channels button:hover{border-color:var(--green);background:#eaf7f1}
+.entry .channelField{margin-top:10px;max-width:400px}
+.route{display:block;color:#136c60;font-size:12px;line-height:1.45;margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:600px){tr.channels td{padding:8px}.channels button{font-size:12px}.channels div{gap:5px}}
+.modelFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:10px}
+.entry .channelField{margin:0;max-width:none}
+.modelFields label[hidden]{display:none}
+.categoryName{display:block;overflow-wrap:anywhere;color:var(--sub);font-size:12px;line-height:1.45;margin-top:2px}
+.modelFields input::placeholder{font-size:12px}
+.modelName{font-weight:550;overflow-wrap:anywhere;color:#344c68}
+.modelName.pending{color:#966115;font-weight:400}
+.compactModel{display:none}
+.modelCol{width:14%}
+#anotherModel{margin-left:18px}
+.name{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+@media(min-width:1121px){
+thead th:first-child{width:12%}thead th:nth-child(2){width:16%}
+thead th:nth-child(3){width:11%}thead th:nth-child(4){width:14%}
+thead th.modelCol{width:13%}
+thead th.editcol{width:64px}
+thead th,tbody tr[data-i] td{padding-inline:10px}
+}
+@media(min-width:701px) and (max-width:1120px){
+thead th:first-child{width:15%}thead th:nth-child(2){width:17%}
+thead th:nth-child(3){width:13%}thead th:nth-child(4){width:16%}
+thead th.modelCol{width:14%}
+thead th.editcol{width:48px}
+thead th,tbody tr[data-i] td{padding-inline:6px}
+thead th:nth-child(3),tbody tr[data-i] td:nth-child(3){padding-right:10px}
+.chip{font-size:11px;padding:2px 4px}
+.chip svg{display:none}
+}
+@media(min-width:491px) and (max-width:700px){
+thead th:first-child{width:21%}thead th:nth-child(2){width:21%}
+thead th:nth-child(3){width:17%}thead th:nth-child(4){width:22%}thead th.modelCol{width:19%}
+thead th,tbody tr[data-i] td{padding-inline:5px}
+thead th:nth-child(3),tbody tr[data-i] td:nth-child(3){padding-right:6px}
+}
+@media(min-width:491px) and (max-width:660px){
+.modelFields .channelField{grid-column:1/-1}
+}
+@media(max-width:490px){
+.modelCol{display:none}.compactModel{display:block;margin:3px 0;font-size:11px}
+.modelFields{grid-template-columns:1fr}
+#anotherModel{margin-left:9px}
+.toolbar .search{flex-basis:100%;max-width:none}
+.toolbar{flex-wrap:wrap}
+}
+</style>
+<header>
+<div class="logo"><i data-i="grid"></i></div><h1>轨迹交付表</h1>
+<button id="fileBtn" class="btn space" aria-label="导入导出"><i data-i="file"></i><span>导入导出</span></button>
+<button id="add" class="btn primary"><i data-i="plus"></i>登记交付</button>
+</header>
+<main><section class="sheet">
+<nav aria-label="交付与结算视图">
+<button id="delivery" aria-pressed="true"><i data-i="grid"></i>全部交付</button>
+<button id="regular" aria-pressed="false">长期供应商</button>
+<button id="temporary" aria-pressed="false">短期供应商</button>
+<button id="finance" aria-pressed="false"><i data-i="wallet"></i>结算记录</button>
+</nav>
+<div class="toolbar">
+<label class="search"><i data-i="search"></i><input type="search" id="query" aria-label="搜索供应商、渠道、模型、类别、批次、日期" placeholder="供应商、渠道、模型、类别、批次、日期"></label>
+<select id="type" aria-label="供应商类型"><option value="">全部类型</option><option>长期供应商</option><option>短期供应商</option></select>
+<select id="filter" aria-label="按记录状态筛选"><option value="">全部状态</option><option>交付异常</option><option>待交付</option><option>待结算</option><option>结算争议</option><option>缺数据源日期</option><option>缺模型</option><option>缺类别</option></select>
+<button id="clear" hidden>清除</button>
+<button id="vendors" class="space">供应商名录</button>
+</div>
+<div class="grid"><table aria-label="轨迹交付明细"><thead><tr><th>交付日期</th><th>供应商<span class="phone">渠道 / 模型 / 类别</span></th><th>交付量</th><th>数据源日期</th><th class="modelCol">模型 / 类别</th><th class="batch">批次 / 文件</th><th class="status">交付状态</th><th class="status">结算状态</th><th class="editcol">操作</th></tr></thead><tbody id="body"></tbody></table></div>
+<footer><span id="helper">每笔交付一行，点击记录可编辑</span><button id="storage" title="交付记录仅保存在当前浏览器，不会同步到其他设备">仅存本机浏览器 · 导出备份</button></footer>
+</section></main>
+<dialog id="modal" aria-labelledby="title"></dialog>
+<input type="file" id="upload" accept=".csv,text/csv" hidden>
+<div role="status" id="toast" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const paths={
+ grid:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M3 9h18M3 15h18M10 9v12',
+ file:'M14 2H5v20h14V7l-5-5v5h5M8 12h8M8 16h6',
+ plus:'M5 12h14M12 5v14',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',down:'M5 9l7 7 7-7',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
+ wallet:'M20 7H5a2 2 0 0 1 0-4h12v4M3 5v14a2 2 0 0 0 2 2h15V7M21 11h-5a3 3 0 0 0 0 6h5z',
+ check:'M4 13l5 5L20 6',alert:'M12 7v6m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+ close:'M6 6l12 12M6 18 18 6',calendar:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18'
+};
+function icon(key){return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[key]+'"/></svg>'}
+document.querySelectorAll('[data-i]').forEach(i=>i.outerHTML=icon(i.dataset.i));
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+function localDay(d=new Date()){return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-')}
+function shift(day,n){let d=new Date(day+'T12:00:00');d.setDate(d.getDate()+n);return localDay(d)}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const types=['长期供应商','短期供应商'], states=['已交付','待交付','交付中','异常','已补交','已验收','已提交','已接收','有问题'], pays=['待结算','对账中','已结算','有争议','无需结算','未开始'];
+const bad=r=>['异常','有问题'].includes(r.state), unpaid=r=>!['已结算','无需结算'].includes(r.pay);
+const names=s=>s.normalize('NFKC').trim().replace(/\s/g,'').toLowerCase();
+const ledgerKey='trajectory.delivery.v6';
+let data=[],raw=null,mode='delivery',timer;
+const modal=$('modal');
+const views=['delivery','regular','temporary','finance'];
+const collapsed=new Set();
+function currentGroup(){return mode==='regular'?types[0]:mode==='temporary'?types[1]:''}
+function defaultType(){return currentGroup()||$('type').value||types[1]}
+function setView(next){
+ mode=next;reset();grid.scrollTop=0;render()
+}
+function flash(text){clearTimeout(timer);$('toast').textContent=text;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500)}
+function fail(text){if(modal.open&&$('msg'))$('msg').textContent=text;else flash(text)}
+function load(){
+ try{
+ const text=localStorage.getItem(ledgerKey),items=text===null?[]:JSON.parse(text);
+ if(!Array.isArray(items)||items.some(v=>!v||!Array.isArray(v.rows)))throw Error();
+ data=items;raw=text;
+ if(data.some(v=>v.type===types[0])&&!data.some(v=>v.rows.length))mode='regular';
+ }catch{flash('无法读取本地台账，请检查浏览器存储权限。')}
+ reset();render()
+}
+function save(items){
+ try{
+ if(localStorage.getItem(ledgerKey)!==raw){fail('台账已在其他窗口变更，请刷新后重试。');return false}
+ const text=JSON.stringify(items);localStorage.setItem(ledgerKey,text);raw=text;data=items;return true
+ }catch{fail('本地保存失败，请检查浏览器存储空间或权限。');return false}
+}
+function reset(){collapsed.clear();for(const id of ['type','filter','query'])$(id).value=''}
+function matches(r){switch($('filter').value){
+ case '缺类别':return !r.category;case '缺模型':return !r.model;case '缺数据源日期':return !r.source;case '交付异常':return bad(r);case '待结算':return unpaid(r);case '结算争议':return r.pay==='有争议';case '待交付':return r.state==='待交付';default:return true}}
+function chip(text){
+ let c=['已交付','已结算','已验收','已接收'].includes(text)?'ok':['异常','有问题','有争议'].includes(text)?'bad':['待交付','待结算'].includes(text)?'warn':['已补交','交付中','对账中','已提交'].includes(text)?'blue':'';
+ return '<span class="chip '+c+'">'+(c==='ok'?icon('check'):c==='bad'?icon('alert'):'')+esc(text)+'</span>'
+}
+
+// Sum the quantities actually recorded, with separate subtotals for different units.
+function parseQty(input){
+ const normalized=String(input||'').normalize('NFKC').trim().replace(/，/g,',');
+ const m=normalized.match(/^((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)\s*([^\d\s.,+\-*/]+)?$/u);
+ if(!m)return null;
+ const measure=m[2]||'条';
+ const [whole,part='']=m[1].replaceAll(',','').split('.');
+ if(whole.length>18||part.length>8||measure.length>10)return null;
+ const n=BigInt((whole||'0')+part.padEnd(8,'0'));
+ if(measure==='万条')return {u:'条',n:n*10000n,wan:true};
+ return {u:/^(?:[kmgt]?b)$/i.test(measure)?measure.toUpperCase():measure,n,wan:false}
+}
+function numberText(n,scale){
+ const digits=n.toString().padStart(scale+1,'0');
+ const tail=digits.slice(-scale).replace(/0+$/,'');
+ return digits.slice(0,-scale).replace(/\B(?=(\d{3})+(?!\d))/g,',')+(tail?'.'+tail:'')
+}
+function quantities(rows){
+ const values=new Map(),extra=[];
+ let missing=0;
+ for(const r of rows){
+ if(r.state==='待交付')continue;
+ if(!r.qty?.trim()){missing++;continue}
+ const x=parseQty(r.qty);
+ if(!x){extra.push(r.qty);continue}
+ const prev=values.get(x.u);
+ if(prev){prev.n+=x.n;prev.wan=prev.wan&&x.wan}
+ else values.set(x.u,x)
+ }
+ const parts=[...values.values()].map(x=>({number:numberText(x.n,x.wan?12:8),unit:x.wan?'万条':x.u}));
+ for(const t of extra)parts.push({number:t,unit:''});
+ const text=parts.map(p=>p.number+' '+p.unit).join(' / ').trim();
+ const fallback=missing?'量未填':'—';
+ const cls=text.length>13?'dense':text.length>9?'long':'';
+ const html=parts.length?'<span class="qty '+cls+'">'+parts.map(p=>esc(p.number)+'<span class="u">'+esc(p.unit)+'</span>').join(' / ')+'</span>':'<span class="qty missing">'+fallback+'</span>';
+ return {text:text||fallback,html,missing}
+}
+
+const grid=document.querySelector('.grid');
+function dayText(d){
+ if(!d)return '<span class="pending">待补录</span>';
+ const t=esc(d);
+ return '<time datetime="'+t+'"><span class="long">'+t+'</span><span class="phone">'+t.slice(0,4)+'</span><span class="phone" style="font-size:12px;color:inherit;line-height:1.5">'+t.slice(5)+'</span></time>'
+}
+function sourceText(r){
+ return dayText(r.source)+(r.sourceEnd&&r.sourceEnd!==r.source?'<small>至 '+dayText(r.sourceEnd)+'</small>':'')
+}
+let visible=[];
+function syncColumns(){
+ const span=Array.from(document.querySelectorAll('thead th')).filter(th=>getComputedStyle(th).display!=='none').length;
+ for(const cell of $('body').querySelectorAll('[colspan]'))cell.colSpan=span;
+}
+window.addEventListener('resize',syncColumns);
+function routes(text){return [...new Set((text||'').split(/\r?\n/).map(t=>t.trim()).filter(Boolean))]}
+function render(){
+ const group=currentGroup(),term=$('query').value.toLowerCase().trim(),type=group||$('type').value,fin=mode==='finance';
+ $('type').hidden=!!group;
+ $('clear').hidden=!(term||$('type').value||$('filter').value);
+ $('helper').textContent=group?'点击供应商可展开或收起交付明细':'每笔交付一行，点击记录可编辑';
+ $('query').placeholder='供应商、渠道、模型、类别、批次、日期';
+ visible=data.flatMap(v=>v.rows.map(r=>({v,r}))).filter(({v,r})=>{
+ if(type&&v.type!==type||!matches(r))return false;
+ if(!term)return true;
+ if(r.source&&r.sourceEnd&&/^\d{4}-\d\d-\d\d$/.test(term)&&term>=r.source&&term<=r.sourceEnd)return true;
+ return [v.name,v.owner,v.scope,r.channel,r.model,r.category,r.date,r.source,r.sourceEnd,r.batch,r.note,r.issue,r.bill].join(' ').toLowerCase().includes(term)
+ }).sort((a,b)=>b.r.date.localeCompare(a.r.date)||a.v.name.localeCompare(b.v.name,'zh-CN')||(b.r.source||'').localeCompare(a.r.source||'')||a.r.batch.localeCompare(b.r.batch));
+ const today=localDay();
+ function renderRow(i){
+ const {v,r}=visible[i];
+ const q=quantities([r]),start=!group&&i&&visible[i-1].r.date!==r.date;
+ const day=r.date===today?'今天':'星期'+'日一二三四五六'[new Date(r.date+'T12:00:00').getDay()];
+ const modelLabel=(r.model?'<span class="modelName">'+esc(r.model)+'</span>':'<span class="modelName pending">待补录</span>')+
+ '<span class="categoryName">类别 · '+esc(r.category||'待补录')+'</span>';
+ const money=r.money?'¥'+esc(r.money):'';
+ return '<tr data-i="'+i+'" class="'+(start?'daybreak ':'')+(r.date===today?'today':'')+'">'+
+ '<td>'+dayText(r.date)+'<small>'+day+'</small></td>'+
+ '<td><button class="name" aria-label="编辑 '+esc(v.name+' '+r.date+' '+r.batch)+'">'+esc(v.name)+'</button>'+(r.channel?'<span class="route">'+esc(r.channel)+'</span>':'')+'<span class="compactModel">'+modelLabel+'</span><small>'+esc(v.type.slice(0,2))+'<span class="long"> · '+esc(v.scope)+'</span></small></td>'+
+ '<td>'+q.html+'<small class="slim">'+(fin?chip(r.pay):chip(r.state))+'</small></td>'+
+ '<td>'+sourceText(r)+(fin&&money?'<small class="slim">'+money+'</small>':'')+'</td>'+
+ '<td class="modelCol">'+modelLabel+'</td>'+
+ '<td class="batch rowmeta">'+esc(r.batch||'—')+'<small>'+esc(v.owner)+'</small></td>'+
+ '<td class="status">'+chip(r.state)+(r.issue?'<small>'+esc(r.issue)+'</small>':'')+'</td>'+
+ '<td class="status">'+chip(r.pay)+(money?'<small>'+money+'</small>':'')+(fin&&r.bill?'<small>'+esc(r.bill)+'</small>':'')+'</td>'+
+ '<td class="editcol"><button class="btnEdit">编辑</button></td></tr>'
+ }
+ let html='';
+ if(group){
+ const byVendor=new Map();
+ visible.forEach(({v},i)=>{
+ if(!byVendor.has(v))byVendor.set(v,[]);
+ byVendor.get(v).push(i)
+ });
+ data.forEach((v,index)=>{
+ if(v.type!==group)return;
+ const matchesVendor=[v.name,v.owner,v.scope,v.channels].join(' ').toLowerCase().includes(term);
+ const rows=byVendor.get(v)||[];
+ if(!rows.length&&($('filter').value||!matchesVendor))return;
+ const closed=collapsed.has(v.id);
+ html+='<tr class="groupRow '+(mode==='temporary'?'short':'')+'"><th colspan="9"><div class="groupBar">'+
+ '<button class="fold" data-fold="'+index+'" aria-expanded="'+!closed+'">'+icon('down')+esc(v.name)+'</button>'+
+ '<span class="meta">'+esc([v.scope,v.owner].filter(Boolean).join(' · '))+'</span>'+
+ '<button class="editOne" aria-label="编辑供应商 '+esc(v.name)+'" data-profile="'+index+'">资料</button>'+
+ '<button class="addOne" aria-label="为'+esc(v.name)+'登记交付" data-new="'+index+'">'+icon('plus')+'登记交付</button></div></th></tr>';
+ const options=routes(v.channels);
+ if(!closed&&options.length)html+='<tr class="channels"><td colspan="9"><div><span class="muted">桶 / 渠道</span>'+options.map((label,j)=>'<button data-new="'+index+'" data-route="'+j+'" title="登记此渠道的交付">'+esc(label)+'</button>').join('')+'</div></td></tr>';
+ if(!closed)html+=rows.length?rows.map(renderRow).join(''):'<tr class="groupEmpty"><td colspan="9">暂无交付记录</td></tr>'
+ })
+ }else html=visible.map((_,i)=>renderRow(i)).join('');
+ $('body').innerHTML=html||'<tr><td class="empty" colspan="9">'+($('clear').hidden?(group?'暂无'+group+'　<button class="link" id="addGroup">＋ 添加'+group+'</button>':'暂无记录　<button class="link" id="first">＋ 登记第一笔交付</button>'):'没有匹配的记录　<button class="link" id="clearAll">清除筛选</button>')+'</td></tr>';
+ syncColumns();
+ for(const m of views)$(m).setAttribute('aria-pressed',mode===m)
+}
+function panel(title,body,ok,submit,extra='',cancel='取消'){
+ modal.innerHTML='<form id="form"><div class="head"><h2 id="title">'+esc(title)+'</h2><button type="button" class="icon" aria-label="关闭" id="close">'+icon('close')+'</button></div>'+body+'<p id="msg" role="alert"></p><menu>'+extra+'<button class="btn" id="cancel" type="button">'+cancel+'</button>'+(ok?'<button class="btn primary">'+ok+'</button>':'')+'</menu></form>';
+ $('close').onclick=$('cancel').onclick=()=>modal.close();
+ $('form').onsubmit=e=>{e.preventDefault();if(submit)submit(Object.fromEntries(new FormData(e.target)))};
+ if(!modal.open)modal.showModal();modal.scrollTop=0
+}
+const field=(name,label,value='',kind='text',extra='',full=false)=>'<label class="'+(full?'full':'')+'">'+label+(Array.isArray(kind)?'<select name="'+name+'">'+kind.map(x=>'<option '+(value===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>':kind==='area'?'<textarea name="'+name+'" '+extra+'>'+esc(value)+'</textarea>':'<input type="'+kind+'" name="'+name+'" value="'+esc(value)+'" '+extra+'>')+'</label>';
+function done(message){modal.close();render();flash(message)}
+function directory(){
+ const sections=types.map(type=>{
+ const list=data.map((v,i)=>v.type!==type?'':'<button class="profile" type="button" data-v="'+i+'"><span>'+esc(v.name)+'<small>'+esc([v.scope,v.owner].filter(Boolean).join(' · '))+'</small></span><span class="link">编辑</span></button>').join('');
+ return list?'<h3>'+type+'</h3>'+list:''
+ }).join('');
+ panel('供应商名录','<div id="directory">'+(sections||'<p class="empty">登记交付时可以直接输入新供应商。</p>')+'</div>','新增供应商',()=>vendor(null,defaultType()),'','关闭');
+ $('directory').onclick=e=>{const b=e.target.closest('[data-v]');if(b)vendor(data[b.dataset.v])}
+}
+function vendor(v,type){
+ panel(v?'编辑供应商':'新增供应商', '<div class="fields">'+field('name','供应商名称',v?.name,'text','required maxlength="80"',true)+field('type','供应商类型',v?.type||type,types)+field('owner','负责人',v?.owner)+field('scope','交付内容',v?.scope||'轨迹数据','text','required',true)+field('channels','交付桶 / 渠道（每行一条）',v?.channels,'area','placeholder="可填写桶号、渠道名及用途"',true)+field('note','合作与结算约定',v?.note,'area','',true)+'</div>','保存供应商',f=>{
+ for(const k of Object.keys(f))f[k]=f[k].trim();
+ if(!f.name||!f.scope)return fail('请填写供应商名称和交付内容');
+ if(data.some(x=>x!==v&&names(x.name)===names(f.name)))return fail('供应商已存在，请直接登记交付。');
+ const next=v?data.map(x=>x===v?{...x,...f}:x):[...data,{...f,id:uid(),rows:[]}];
+ if(save(next)){
+ reset();
+ if(currentGroup()||!v||v.type!==f.type)mode=f.type===types[0]?'regular':'temporary';
+ done('已保存到'+f.type);
+ const index=next.findIndex(x=>x.name===f.name);
+ $('body').querySelector('[data-fold="'+index+'"]')?.scrollIntoView({block:'nearest'})
+ }
+ },v?'<button class="remove" type="button" id="remove">删除供应商</button>':'');
+ if(v)$('remove').onclick=()=>confirmDelete('删除 '+v.name+' 和全部 '+v.rows.length+' 条交付记录？',data.filter(x=>x!==v),()=>vendor(v))
+}
+function confirmDelete(question,items,back){
+ panel('确认删除','<div class="fields"><p class="full">'+esc(question)+' 删除后无法撤销。</p></div>','确认删除',()=>{if(save(items))done('已删除')});
+ $('cancel').onclick=back
+}
+function nextBatch(v,date){
+ const base=date.replaceAll('-','')+'-';
+ let n=1;while(v.rows.some(r=>r.date===date&&r.batch===base+pad(n)))n++;
+ return base+pad(n)
+}
+function entry(original=null,prefill=null,route=''){
+ const previous=original?.r,prevVendor=original?.v;
+ const suggestions='<datalist id="known">'+data.map(v=>'<option value="'+esc(v.name)+'">'+esc(v.type)+'</option>').join('')+'</datalist>';
+ panel(previous?'编辑交付':'登记交付', '<div class="entry">'+suggestions+
+ '<div class="topdate">'+field('date','交付日期',previous?.date||localDay(),'date','required')+'<span class="muted">'+(previous?'修改仅影响这一笔交付':'同一渠道有多个模型或类别时，分行填写各自的交付量。')+'</span></div>'+
+ '<div id="lines"></div>'+(previous?'':'<button id="another" class="link" type="button">'+icon('plus')+'添加一笔</button><button id="anotherModel" class="link" type="button">'+icon('plus')+'同渠道再加一笔</button>')+'</div>',previous?'保存修改':'保存交付',submitEntries,previous?'<button type="button" class="remove" id="deleteRow">删除本笔</button>':'');
+ const form=$('form');
+ let seq=0;
+ function addLine(v,r,copy=null){
+ const i=++seq,el=document.createElement('fieldset');
+ el.dataset.seq=i;
+ const input=(key,label,val,kind='text',args='')=>field(key+i,label,val,kind,args);
+ const dateNeed=previous&&!previous.source?'':'required';
+ el.innerHTML='<legend>交付 '+i+'</legend>'+
+ '<div class="line">'+input('name','供应商',copy?.name??v?.name,'text','list="known" placeholder="选择或输入新名称" maxlength="80" required autocomplete="off"')+
+ input('type','供应商类型',copy?.type||v?.type||defaultType(),types)+
+ input('source','数据源日期',r?.source,'date',dateNeed)+
+ input('sourceEnd','源数据截止日（可选）',r?.sourceEnd,'date')+
+ input('qty','交付量（含单位）',r?.qty,'text','placeholder="如 5 万条或 2 GB"')+'</div>'+
+ '<div class="modelFields"><label class="channelField">交付桶 / 渠道<select name="channel'+i+'"></select></label>'+
+ input('model','模型',r?.model,'text','list="models'+i+'" maxlength="120" autocomplete="off" placeholder="输入或选择模型及版本"')+
+ input('category','类别',r?.category,'text','list="categories'+i+'" maxlength="120" autocomplete="off" placeholder="输入或选择类别"')+
+ '<datalist id="models'+i+'"></datalist><datalist id="categories'+i+'"></datalist></div>'+
+ '<details '+(previous?'open':'')+'><summary>批次、交付问题和结算</summary><div class="extra">'+
+ input('batch','批次 / 文件',r?.batch,'text','placeholder="留空自动编号"')+
+ input('state','交付状态',r?.state,states)+input('issue','交付问题与处理',r?.issue)+
+ input('pay','结算状态',r?.pay,pays)+input('money','结算金额（元）',r?.money,'number','min="0" step="0.01"')+input('bill','结算说明',r?.bill)+
+ input('note','备注',r?.note)+'</div></details>'+
+ (i===1?'':'<button type="button" class="more">移除此笔</button>');
+ $('lines').append(el);
+ const name=form.elements['name'+i],type=form.elements['type'+i];
+ function sync(){
+ const found=data.find(x=>names(x.name)===names(name.value));
+ if(found)type.value=found.type;
+ const picker=form.elements['channel'+i], options=routes(found?.channels);
+ const saved=found&&found.id===v?.id?(copy?.channel??r?.channel??route):'';
+ if(saved&&!options.includes(saved))options.push(saved);
+ if(picker.dataset.vendor!==(found?.id||'-')){
+ picker.dataset.vendor=found?.id||'-';
+ picker.replaceChildren(new Option('未指定',''),...options.map(t=>new Option(t,t)));
+ picker.value=saved;
+ picker.parentElement.hidden=!options.length;
+ function suggestDetails(){
+ const sameGroup=found?.rows.filter(row=>(row.channel||'')===picker.value)||[];
+ const history=[...sameGroup,...(found?.rows||[]),...data.flatMap(x=>x.rows)];
+ for(const [key,list] of [['model','models'],['category','categories']]){
+ const values=new Set(history.map(row=>row[key]).filter(Boolean));
+ $(list+i).replaceChildren(...Array.from(values,t=>new Option(t,t)))
+ }
+ }
+ picker.onchange=suggestDetails;
+ suggestDetails()
+ }
+ type.disabled=!!found;type.title=found?'已有供应商的类型可以在名录修改':''
+ }
+ sync();name.oninput=sync;name.onchange=sync;
+ if(i>1){el.querySelector('.more').onclick=()=>el.remove();(copy?form.elements['model'+i]:name).focus()}
+ }
+ function submitEntries(f){
+ const items=JSON.parse(JSON.stringify(data));
+ if(previous){const v=items.find(x=>x.id===prevVendor.id);v.rows=v.rows.filter(x=>x.id!==previous.id)}
+ const lines=[...$('lines').children];let last;const submitted=new Set();
+ for(const line of lines){
+ const i=line.dataset.seq, val=k=>String(f[k+i]||'').trim();
+ const issue=(msg,fieldName)=>{
+ if(fieldName){const box=form.elements[fieldName+i],details=box.closest('details');if(details)details.open=true;box.focus()}
+ fail('交付 '+i+' · '+msg)
+ };
+ const name=val('name'),type=form.elements['type'+i].value;
+ if(!name)return issue('请填写供应商名称','name');
+ let v=items.find(x=>names(x.name)===names(name));
+ if(!v){v={id:uid(),name,type,owner:'',scope:'轨迹数据',note:'',rows:[]};items.push(v)}
+ if(v.type!==type)return issue('同一家供应商的类型请保持一致','type');
+ const r={...previous,id:previous?.id||uid(),date:f.date};
+ for(const k of ['channel','model','category','source','sourceEnd','qty','batch','state','pay','issue','money','bill','note'])r[k]=val(k);
+ if(r.sourceEnd&&(!r.source||r.sourceEnd<r.source))return issue('请核对数据源起止日期','sourceEnd');
+ if(!r.qty&&!['待交付','交付中','有问题','异常'].includes(r.state))return issue('请填写交付量','qty');
+ if(r.qty&&r.qty!==previous?.qty&&!parseQty(r.qty))return issue('请填写数字和单位，例如 12 万条或 10 GB','qty');
+ if(r.qty&&/^[\d., ]+$/.test(r.qty.normalize('NFKC')))r.qty+=' 条';
+ if(bad(r)&&!r.issue)return issue('请写明交付问题','issue');
+ if(r.pay==='有争议'&&!r.bill)return issue('请写明结算争议原因','bill');
+ if(!r.batch)r.batch=nextBatch(v,r.date);
+ if(v.rows.some(x=>x.date===r.date&&(x.channel||'')===r.channel&&names(x.model||'')===names(r.model)&&names(x.category||'')===names(r.category)&&names(x.batch)===names(r.batch)&&x.source===r.source&&(x.sourceEnd||'')===r.sourceEnd))return issue('该渠道、模型和类别已有同日、同数据源、同批次的记录，请核对批次号','batch');
+ v.rows.push(r);last=r.id;submitted.add(v.type)
+ }
+ if(save(items)){
+ reset();
+ if(currentGroup()&&(submitted.size>1||!submitted.has(currentGroup())))mode=submitted.size>1?'delivery':submitted.has(types[0])?'regular':'temporary';
+ done(previous?'已保存修改':'已登记 '+lines.length+' 笔交付');
+ const index=visible.findIndex(x=>x.r.id===last),tr=$('body').querySelector('tr[data-i="'+index+'"]');
+ if(tr&&(tr.offsetTop<grid.scrollTop+grid.offsetTop+40||tr.offsetTop>grid.scrollTop+grid.offsetTop+grid.clientHeight-60))tr.scrollIntoView({block:'center'})
+ }
+ }
+ form.addEventListener('invalid',e=>{const d=e.target.closest('details');if(d)d.open=true},true);
+ addLine(prevVendor||prefill,previous);
+ if(previous)$('deleteRow').onclick=()=>confirmDelete('删除 '+prevVendor.name+' '+previous.date+' '+previous.batch+' 的交付记录？',data.map(x=>x===prevVendor?{...x,rows:x.rows.filter(t=>t!==previous)}:x),()=>entry(original));
+ else{
+ $('another').onclick=()=>addLine();
+ $('anotherModel').onclick=()=>{
+ const i=$('lines').lastElementChild.dataset.seq;
+ const get=k=>form.elements[k+i].value;
+ if(!get('name').trim())return fail('请先填写上一笔的供应商。');
+ const v=data.find(x=>names(x.name)===names(get('name')));
+ addLine(v,{source:get('source'),sourceEnd:get('sourceEnd'),batch:get('batch')},
+ {name:get('name'),type:get('type'),channel:get('channel')})
+ }
+ }
+}
+const headers=['供应商名称','供应商类型','交付内容','负责人','合作约定','交付日期','批次','交付状态','交付量','交付问题','结算状态','结算金额','结算说明','备注','数据源日期','数据源截止日期','供应商桶与渠道','交付桶或渠道','模型','类别'];
+function exportFile(template=false){
+ const rows=[headers];
+ if(!template)for(const v of data){
+ for(const r of v.rows.length?v.rows:[{}])rows.push([v.name,v.type,v.scope,v.owner,v.note,r.date,r.batch,r.state,r.qty,r.issue,r.pay,r.money,r.bill,r.note,r.source,r.sourceEnd,v.channels,r.channel,r.model,r.category])
+ }
+ const csv=rows.map(row=>row.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));link.download=template?'交付模板.csv':'轨迹交付明细-'+localDay()+'.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+function parse(text){
+ const rows=[];let line=[],s='',quoted=false;
+ text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n')+'\n';
+ for(let i=0;i<text.length;i++){
+ const c=text[i];
+ if(c==='"'){if(quoted&&text[i+1]==='"'){s+='"';i++}else quoted=!quoted}
+ else if(!quoted&&(c===','||c==='\n')){
+ line.push(s.trim());s='';
+ if(c==='\n'){if(line.some(Boolean))rows.push(line);line=[]}
+ }else s+=c
+ }
+ if(quoted)throw Error('引号未闭合，请检查文件。');return rows
+}
+function readRows(text){
+ const [h,...lines]=parse(text);if(!lines.length)throw Error('没有可导入的记录。');
+ const aliases=[['供应商'],['类型'],['持续交付内容','交付事项','数据类型'],[],[],['日期','实际交付日期','交付时间'],['批次号','批次/订单号'],['状态'],['数据量','数量','交付数量'],['问题说明'],['结算'],['金额'],[],['问题/结算备注'],['数据日期','数据源开始日期','源数据日期'],['源数据截止日','数据源结束日期'],['渠道列表'],['交付桶','渠道','桶号'],['模型名称','模型版本','交付模型','model','Model'],['数据类别','模型类别','交付类别','category','Category']];
+ const idx=headers.map((s,i)=>h.findIndex(t=>[s,...aliases[i]].includes(t)));
+ if(idx[0]<0||idx[1]<0)throw Error('请包含供应商名称和供应商类型，或使用模板。');
+ const items=JSON.parse(JSON.stringify(data));let added=0,skipped=0;
+ lines.forEach((line,i)=>{
+ const err=m=>{throw Error('第 '+(i+2)+' 行'+m)};
+ let [name,type,scope,owner,terms,date,batch,state,qty,issue,pay,money,bill,note,source,sourceEnd,channels,channel,model,category]=idx.map(j=>line[j]||'');
+ if(!name)err('缺少供应商名称');
+ if(['固定','固定供应商','长期','长期供应商'].includes(type))type=types[0];
+ if(['短期','一次性','一次性供应商'].includes(type))type=types[1];
+ if(!types.includes(type))err('供应商类型应为长期或短期');
+ let v=items.find(x=>names(name)===names(x.name));
+ if(!v){v={id:uid(),name,type,scope:scope||'轨迹数据',owner,note:terms,rows:[]};items.push(v)}
+ else if(v.type!==type||scope&&scope!==v.scope||owner&&owner!==v.owner||terms&&terms!==v.note)err('同名供应商信息不一致，请核对名称、类型和合作信息');
+ if(channels||channel)v.channels=routes([v.channels,channels,channel].filter(Boolean).join('\n')).join('\n');
+ if(!date){if([channel,model,category,batch,state,qty,issue,pay,money,bill,note,source,sourceEnd].some(Boolean))err('缺少交付日期');return}
+ date=date.replace(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/,(_,y,m,d)=>y+'-'+pad(m)+'-'+pad(d));
+ if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<'1899-01-01'||date>'2101-12-31'||shift(date,0)!==date)err('日期无效');
+ const parseSource=s=>{
+ if(!s)return '';
+ const d=s.replace(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/,(_,y,m,a)=>y+'-'+pad(m)+'-'+pad(a));
+ if(!/^\d{4}-\d\d-\d\d$/.test(d)||shift(d,0)!==d)err('数据源日期无效');
+ return d
+ };
+ source=parseSource(source);sourceEnd=parseSource(sourceEnd);
+ if(sourceEnd&&(!source||sourceEnd<source))err('请核对数据源起止日期');
+ if(state==='已完成')state='已交付';
+ state=state||(qty?'已交付':'待交付');pay=pay||'待结算';
+ if(!states.includes(state)||!pays.includes(pay))err('交付或结算状态不在选项中');
+ if(money&&!/^\d+(\.\d{1,2})?$/.test(money))err('结算金额格式有误');
+ const r={date,batch,state,qty,issue,pay,money,bill,note,source,sourceEnd,channel,model,category};
+ const candidates=v.rows.filter(x=>x.date===date&&(x.channel||'')===channel&&names(x.model||'')===names(model)&&names(x.category||'')===names(category)&&(x.source||'')===source&&(x.sourceEnd||'')===sourceEnd);
+ const old=candidates.find(x=>batch?names(x.batch)===names(batch):Object.keys(r).every(k=>k==='batch'||(x[k]||'')===r[k]));
+ if(!batch)r.batch=old?old.batch:nextBatch(v,date);
+ if(old){if(Object.keys(r).some(k=>(old[k]||'')!==r[k]))err('同一渠道、模型和类别已有同日、同数据源、同批次的不同记录，请核对批次');skipped++}
+ else{v.rows.push({...r,id:uid()});added++}
+ });
+ return {items,added,skipped}
+}
+function files(){
+ panel('导入导出','<div class="fields"><button class="btn primary full" type="button" id="export">导出全部供应商和交付明细 CSV</button><button class="btn" type="button" id="template">下载空白模板</button><button class="btn" type="button" id="import">导入 CSV</button><p class="full muted">可将飞书表格按模板整理后导入。每行填写一个渠道、模型和类别对应的交付量。同批次有多个模型或类别时，请分行填写。导入前会先核对重复记录。</p></div>',null,null,'','关闭');
+ $('export').onclick=()=>exportFile();$('template').onclick=()=>exportFile(true);$('import').onclick=()=>$('upload').click()
+}
+$('upload').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+ const {items,added,skipped}=readRows(await file.text());
+ panel('确认导入到当前台账','<div class="fields"><p class="full">新增 '+(items.length-data.length)+' 家供应商、'+added+' 条交付记录，跳过 '+skipped+' 条重复记录。</p></div>','确认导入',()=>{if(save(items)){reset();done('已导入交付明细')}})
+ }catch(error){fail(error.message)}
+};
+
+$('body').onclick=e=>{
+ const b=e.target.closest('button');
+ if(b){
+ const t=b.dataset;
+ if('fold' in t){
+ const v=data[t.fold];
+ if(collapsed.has(v.id))collapsed.delete(v.id);else collapsed.add(v.id);
+ render();return
+ }
+ if('new' in t)return entry(null,data[t.new],routes(data[t.new].channels)[t.route]||'');
+ if('profile' in t)return vendor(data[t.profile]);
+ if(b.id==='addGroup')return vendor(null,currentGroup())
+ }
+ const tr=e.target.closest('tr[data-i]');
+ if(tr)entry(visible[tr.dataset.i]);
+ else if(e.target.id==='first')entry();
+ else if(e.target.id==='clearAll'){reset();render()}
+};
+$('fileBtn').onclick=files;
+$('add').onclick=()=>entry();
+$('vendors').onclick=directory;
+$('storage').onclick=()=>exportFile();
+$('clear').onclick=()=>{reset();render()};
+for(const id of ['type','query','filter'])$(id).oninput=()=>{collapsed.clear();grid.scrollTop=0;render()};
+for(const m of views)$(m).onclick=()=>setView(m);
+window.addEventListener('storage',e=>{if(e.key===ledgerKey&&!modal.open)load()});
+load();
+</script>
+</html>
