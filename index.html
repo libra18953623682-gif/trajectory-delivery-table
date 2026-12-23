@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>轨迹交付表</title>
 <style>
 :root{--line:#dfe5e9;--ink:#203139;--sub:#627480;--green:#087965;--mint:#e5f6ef;--first:194px;--day:105px}
@@ -52,6 +52,14 @@ nav button[aria-pressed=true]{color:var(--green);font-weight:600;border-color:va
 .empty{text-align:center;padding:24px;color:var(--sub);font-size:13px}
 footer{padding:11px 16px;flex-wrap:wrap;justify-content:space-between}
 footer button,.link{color:var(--green)}
+#storage{font-size:12px;gap:4px}
+#storage.error{color:#b03f32}
+#storageInfo{padding:17px 20px;line-height:1.8}
+#storageInfo p+p{margin-top:10px}
+#storageInfo strong{overflow-wrap:anywhere}
+#storageInfo button{margin-top:12px}
+#storageInfo a{color:var(--green)}
+#modal[aria-busy=true] form{opacity:.7;pointer-events:none}
 dialog{border:1px solid var(--line);width:min(486px,95vw);max-height:92dvh;overflow:auto;padding:0;border-radius:14px;box-shadow:0 20px 70px #071a2738;color:var(--ink)}
 dialog::backdrop{background:#142a3b55}
 .head,menu{padding:14px 19px;border-bottom:1px solid var(--line);justify-content:space-between;background:white}
@@ -277,7 +285,7 @@ thead th:nth-child(3),tbody tr[data-i] td:nth-child(3){padding-right:6px}
 <button id="vendors" class="space">供应商名录</button>
 </div>
 <div class="grid"><table aria-label="轨迹交付明细"><thead><tr><th>交付日期</th><th>供应商<span class="phone">渠道 / 模型 / 类别</span></th><th>交付量</th><th>数据源日期</th><th class="modelCol">模型 / 类别</th><th class="batch">批次 / 文件</th><th class="status">交付状态</th><th class="status">结算状态</th><th class="editcol">操作</th></tr></thead><tbody id="body"></tbody></table></div>
-<footer><span id="helper">每笔交付一行，点击记录可编辑</span><button id="storage" title="交付记录仅保存在当前浏览器，不会同步到其他设备">仅存本机浏览器 · 导出备份</button></footer>
+<footer><span id="helper">每笔交付一行，点击记录可编辑</span><button id="storage">正在读取台账…</button></footer>
 </section></main>
 <dialog id="modal" aria-labelledby="title"></dialog>
 <input type="file" id="upload" accept=".csv,text/csv" hidden>
@@ -317,21 +325,102 @@ function setView(next){
 }
 function flash(text){clearTimeout(timer);$('toast').textContent=text;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3500)}
 function fail(text){if(modal.open&&$('msg'))$('msg').textContent=text;else flash(text)}
-function load(){
+const fileMode=location.protocol==='http:'&&location.hostname==='127.0.0.1';
+const localPage='http://127.0.0.1:8765/trajectory-delivery-dashboard.html';
+const preferLocal='trajectory.useLocalFile';
+let ready=false,saving=false,reading=false;
+function storageLabel(text,error=false){
+ $('storage').textContent=text;
+ $('storage').classList.toggle('error',error);
+ $('storage').title=fileMode?'查看本机文件位置和备份说明':'查看保存方式';
+}
+function showStorage(){
+ const description=fileMode?
+ '<p>这台 Mac 的台账保存在<strong>下载 / 数据 / 轨迹交付台账.json</strong>。保存时会更新文件，上一版保留在同一文件夹的「轨迹交付台账.上次保存.json」。</p><p>关闭浏览器后文件仍会保留。重启电脑后可双击文件夹中的「打开交付台账.command」。</p>':
+ '<p>当前记录仅存于这个浏览器。已在这台电脑上安装本机版时，可以切换到文件保存。</p>'+
+ (data.length?'<p>此浏览器已有记录，请先导出 CSV，再到本机版导入。切换不会自动迁移这些记录。</p>':'<p>切换后，本浏览器再次打开此网址时会优先打开本机版。网址末尾加 #browser 可以切回浏览器版。</p>')+
+ '<button type="button" id="goLocal" class="btn primary">'+(data.length?'打开本机版':'默认使用本机文件版')+'</button>';
+ panel('数据保存位置','<div id="storageInfo">'+description+
+ (ready?'<p><button id="csvBackup" class="btn" type="button">导出 CSV 备份</button></p>':'<p>读取失败，请检查台账文件和本机服务后刷新页面。</p>')+'</div>',null,null,'','关闭');
+ if($('csvBackup'))$('csvBackup').onclick=()=>exportFile();
+ if($('goLocal'))$('goLocal').onclick=()=>{
+ if(!data.length)try{localStorage.setItem(preferLocal,'yes')}catch{}
+ location.assign(localPage)
+ }
+}
+function lockPage(state){
+ for(const id of ['add','vendors','fileBtn'])$(id).disabled=state;
+ $('body').inert=state;
+}
+async function requestLedger(items){
+ const write=items!==undefined;
+ const headers={'X-Delivery-Table':'1'};
+ if(raw)headers[write?'If-Match':'If-None-Match']=raw;
+ if(write)headers['Content-Type']='application/json';
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  try{
- const text=localStorage.getItem(ledgerKey),items=text===null?[]:JSON.parse(text);
- if(!Array.isArray(items)||items.some(v=>!v||!Array.isArray(v.rows)))throw Error();
- data=items;raw=text;
+ const response=await fetch('/api/ledger',{method:write?'PUT':'GET',headers,body:write?JSON.stringify(items):undefined,cache:'no-store',signal:controller.signal});
+ if(!write&&response.status===304)return null;
+ if(response.status===409)throw Error('文件已在其他窗口更改，请先复制本次填写内容，再刷新页面。');
+ if(response.status===413)throw Error('台账文件超过 32 MB，请分批归档后再保存。');
+ if(!response.ok||!response.headers.get('ETag'))throw Error('无法读写台账，请检查文件内容、磁盘空间或文件夹权限。');
+ return {tag:response.headers.get('ETag'),items:write?items:await response.json()};
+ }catch(e){
+ if(e instanceof TypeError||e.name==='AbortError')throw Error('未能连接本机服务，请双击「打开交付台账.command」后重试。');
+ throw e
+ }finally{clearTimeout(timeout)}
+}
+async function load(refresh=false){
+ if(reading||saving||modal.open)return;
+ reading=true;
+ if(!ready)lockPage(true);
+ try{
+ let text,items;
+ if(fileMode){
+ const result=await requestLedger();
+ if(modal.open||saving)return;
+ if(!result){storageLabel('本机文件 · 轨迹交付台账.json');return}
+ text=result.tag;items=result.items
+ }else{
+ if(location.hash==='#browser')localStorage.removeItem(preferLocal);
+ text=localStorage.getItem(ledgerKey);items=text===null?[]:JSON.parse(text);
+ if(location.protocol==='https:'&&Array.isArray(items)&&!items.length&&localStorage.getItem(preferLocal)==='yes'){
+ location.replace(localPage);return
+ }
+ }
+ if(!Array.isArray(items)||items.some(v=>!v||!Array.isArray(v.rows)))throw Error('台账数据格式不正确');
+ data=items;raw=text;ready=true;
+ if(!refresh){
  if(data.some(v=>v.type===types[0])&&!data.some(v=>v.rows.length))mode='regular';
- }catch{flash('无法读取本地台账，请检查浏览器存储权限。')}
- reset();render()
+ reset()
+ }
+ render();lockPage(false);
+ storageLabel(fileMode?'本机文件 · 轨迹交付台账.json':'浏览器保存 · 切换到本机文件');
+ }catch(e){
+ storageLabel('读取失败 · 查看保存位置',true);
+ if(!ready)$('body').innerHTML='<tr><td class="empty" colspan="9">台账读取失败，请检查存储后刷新页面。</td></tr>';
+ fail(fileMode?e.message:'请检查浏览器存储权限。')
+ }finally{reading=false}
 }
-function save(items){
+async function save(items){
+ if(!ready||saving)return false;
+ saving=true;modal.setAttribute('aria-busy','true');$('form').inert=true;
  try{
+ if(fileMode){
+ storageLabel('正在写入文件…');
+ const result=await requestLedger(items);
+ raw=result.tag;storageLabel('本机文件 · 轨迹交付台账.json');
+ }else{
  if(localStorage.getItem(ledgerKey)!==raw){fail('台账已在其他窗口变更，请刷新后重试。');return false}
- const text=JSON.stringify(items);localStorage.setItem(ledgerKey,text);raw=text;data=items;return true
- }catch{fail('本地保存失败，请检查浏览器存储空间或权限。');return false}
+ const text=JSON.stringify(items);localStorage.setItem(ledgerKey,text);raw=text
+ }
+ data=items;return true
+ }catch(e){
+ if(fileMode)storageLabel('未确认保存 · 查看文件位置',true);
+ fail(fileMode?e.message:'本地保存失败，请检查浏览器存储空间或权限。');return false
+ }finally{saving=false;modal.removeAttribute('aria-busy');$('form').inert=false}
 }
+modal.addEventListener('cancel',e=>{if(saving)e.preventDefault()});
 function reset(){collapsed.clear();for(const id of ['type','filter','query'])$(id).value=''}
 function matches(r){switch($('filter').value){
  case '缺类别':return !r.category;case '缺模型':return !r.model;case '缺数据源日期':return !r.source;case '交付异常':return bad(r);case '待结算':return unpaid(r);case '结算争议':return r.pay==='有争议';case '待交付':return r.state==='待交付';default:return true}}
@@ -469,12 +558,12 @@ function directory(){
  $('directory').onclick=e=>{const b=e.target.closest('[data-v]');if(b)vendor(data[b.dataset.v])}
 }
 function vendor(v,type){
- panel(v?'编辑供应商':'新增供应商', '<div class="fields">'+field('name','供应商名称',v?.name,'text','required maxlength="80"',true)+field('type','供应商类型',v?.type||type,types)+field('owner','负责人',v?.owner)+field('scope','交付内容',v?.scope||'轨迹数据','text','required',true)+field('channels','交付桶 / 渠道（每行一条）',v?.channels,'area','placeholder="可填写桶号、渠道名及用途"',true)+field('note','合作与结算约定',v?.note,'area','',true)+'</div>','保存供应商',f=>{
+ panel(v?'编辑供应商':'新增供应商', '<div class="fields">'+field('name','供应商名称',v?.name,'text','required maxlength="80"',true)+field('type','供应商类型',v?.type||type,types)+field('owner','负责人',v?.owner)+field('scope','交付内容',v?.scope||'轨迹数据','text','required',true)+field('channels','交付桶 / 渠道（每行一条）',v?.channels,'area','placeholder="可填写桶号、渠道名及用途"',true)+field('note','合作与结算约定',v?.note,'area','',true)+'</div>','保存供应商',async f=>{
  for(const k of Object.keys(f))f[k]=f[k].trim();
  if(!f.name||!f.scope)return fail('请填写供应商名称和交付内容');
  if(data.some(x=>x!==v&&names(x.name)===names(f.name)))return fail('供应商已存在，请直接登记交付。');
  const next=v?data.map(x=>x===v?{...x,...f}:x):[...data,{...f,id:uid(),rows:[]}];
- if(save(next)){
+ if(await save(next)){
  reset();
  if(currentGroup()||!v||v.type!==f.type)mode=f.type===types[0]?'regular':'temporary';
  done('已保存到'+f.type);
@@ -485,7 +574,7 @@ function vendor(v,type){
  if(v)$('remove').onclick=()=>confirmDelete('删除 '+v.name+' 和全部 '+v.rows.length+' 条交付记录？',data.filter(x=>x!==v),()=>vendor(v))
 }
 function confirmDelete(question,items,back){
- panel('确认删除','<div class="fields"><p class="full">'+esc(question)+' 删除后无法撤销。</p></div>','确认删除',()=>{if(save(items))done('已删除')});
+ panel('确认删除','<div class="fields"><p class="full">'+esc(question)+' 删除后无法撤销。</p></div>','确认删除',async()=>{if(await save(items))done('已删除')});
  $('cancel').onclick=back
 }
 function nextBatch(v,date){
@@ -551,7 +640,7 @@ function entry(original=null,prefill=null,route=''){
  sync();name.oninput=sync;name.onchange=sync;
  if(i>1){el.querySelector('.more').onclick=()=>el.remove();(copy?form.elements['model'+i]:name).focus()}
  }
- function submitEntries(f){
+ async function submitEntries(f){
  const items=JSON.parse(JSON.stringify(data));
  if(previous){const v=items.find(x=>x.id===prevVendor.id);v.rows=v.rows.filter(x=>x.id!==previous.id)}
  const lines=[...$('lines').children];let last;const submitted=new Set();
@@ -578,7 +667,7 @@ function entry(original=null,prefill=null,route=''){
  if(v.rows.some(x=>x.date===r.date&&(x.channel||'')===r.channel&&names(x.model||'')===names(r.model)&&names(x.category||'')===names(r.category)&&names(x.batch)===names(r.batch)&&x.source===r.source&&(x.sourceEnd||'')===r.sourceEnd))return issue('该渠道、模型和类别已有同日、同数据源、同批次的记录，请核对批次号','batch');
  v.rows.push(r);last=r.id;submitted.add(v.type)
  }
- if(save(items)){
+ if(await save(items)){
  reset();
  if(currentGroup()&&(submitted.size>1||!submitted.has(currentGroup())))mode=submitted.size>1?'delivery':submitted.has(types[0])?'regular':'temporary';
  done(previous?'已保存修改':'已登记 '+lines.length+' 笔交付');
@@ -672,7 +761,7 @@ $('upload').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';if(!file)return;
  try{
  const {items,added,skipped}=readRows(await file.text());
- panel('确认导入到当前台账','<div class="fields"><p class="full">新增 '+(items.length-data.length)+' 家供应商、'+added+' 条交付记录，跳过 '+skipped+' 条重复记录。</p></div>','确认导入',()=>{if(save(items)){reset();done('已导入交付明细')}})
+ panel('确认导入到当前台账','<div class="fields"><p class="full">新增 '+(items.length-data.length)+' 家供应商、'+added+' 条交付记录，跳过 '+skipped+' 条重复记录。</p></div>','确认导入',async()=>{if(await save(items)){reset();done('已导入交付明细')}})
  }catch(error){fail(error.message)}
 };
 
@@ -697,11 +786,12 @@ $('body').onclick=e=>{
 $('fileBtn').onclick=files;
 $('add').onclick=()=>entry();
 $('vendors').onclick=directory;
-$('storage').onclick=()=>exportFile();
+$('storage').onclick=showStorage;
 $('clear').onclick=()=>{reset();render()};
 for(const id of ['type','query','filter'])$(id).oninput=()=>{collapsed.clear();grid.scrollTop=0;render()};
 for(const m of views)$(m).onclick=()=>setView(m);
-window.addEventListener('storage',e=>{if(e.key===ledgerKey&&!modal.open)load()});
+if(fileMode)window.addEventListener('focus',()=>{if(ready)load(true)});
+else window.addEventListener('storage',e=>{if(e.key===ledgerKey&&!modal.open)load(true)});
 load();
 </script>
 </html>
